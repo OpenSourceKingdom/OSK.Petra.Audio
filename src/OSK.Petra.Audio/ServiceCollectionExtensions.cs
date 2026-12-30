@@ -1,19 +1,23 @@
 using Microsoft.Extensions.DependencyInjection;
+using System;
+using OSK.Petra.Audio.Internal.Services;
+using OSK.Petra.Audio.Options;
+using OSK.Petra.Audio.Ports;
 
 namespace OSK.Petra.Audio;
 
-/// <summary>
-/// Registers the audio system.
-/// </summary>
 public static class ServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers the services of the audio system.
-    /// </summary>
-    /// <param name="services">The service collection to add the services to.</param>
-    /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddAudioSystem(this IServiceCollection services)
+    public static IServiceCollection AddAudio(this IServiceCollection services, Action<AudioOptions> options)
     {
+        if (options is null)
+        {
+            throw new ArgumentNullException(nameof(options));
+        }
+
+        services.Configure(options);
+        services.AddSingleton<IAudioService, AudioService>();
+
         return services;
     }
 }

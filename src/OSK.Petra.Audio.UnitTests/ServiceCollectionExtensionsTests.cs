@@ -1,4 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using OSK.Petra.Audio.Internal.Services;
+using OSK.Petra.Audio.Ports;
 
 namespace OSK.Petra.Audio.UnitTests;
 
@@ -15,22 +20,32 @@ public class ServiceCollectionExtensionsTests
     public ServiceCollectionExtensionsTests()
     {
         _services = new ServiceCollection();
+        _services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        _services.AddSingleton(Mock.Of<IAudioEngine>());
     }
 
     #endregion
 
-    #region AddAudioSystem
+    #region AddAudio
 
     [Fact]
-    public void AddAudioSystem_EmptyServiceCollection_ReturnsSameServiceCollection()
+    public void AddAudio_NullOptions_ThrowsArgumentNullException()
+    {
+        // Arrange/Act/Assert
+        Assert.Throws<ArgumentNullException>(() => _services.AddAudio(null!));
+    }
+
+    [Fact]
+    public void AddAudio_EngineRegistered_ResolvesAudioService()
     {
         // Arrange
 
         // Act
-        var result = _services.AddAudioSystem();
+        _services.AddAudio(_ => { });
 
         // Assert
-        Assert.Same(_services, result);
+        using var provider = _services.BuildServiceProvider(validateScopes: true);
+        Assert.IsType<AudioService>(provider.GetRequiredService<IAudioService>());
     }
 
     #endregion

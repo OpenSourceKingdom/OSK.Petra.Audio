@@ -26,7 +26,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="OSK.Extensions.Petra.Godot" Version="0.8.0" />
 		<PackageReference Include="OSK.Petra.Godot.Framework.Build" Version="0.2.0" />
+		<PackageReference Include="OSK.Petra.Godot.Logging" Version="0.1.1" />
+		<PackageReference Include="OSK.Petra.Godot.Primitives" Version="0.4.0" />
 	</ItemGroup>
 
 	<ItemGroup>
