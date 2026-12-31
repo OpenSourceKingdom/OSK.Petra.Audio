@@ -16,7 +16,8 @@
       {
         "files": [
           "**/*.{md,yml}"
-        ]
+        ],
+        "exclude": ["design-*.md"]
       }
     ],
     "resource": [
