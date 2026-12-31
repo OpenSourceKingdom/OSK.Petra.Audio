@@ -1,6 +1,6 @@
 # Final design: OSK.Petra.Audio
 
-This is the design that was built in step 6, and changed after five reviews (decisions 33 to 63). It replaces [design A](design-a.md), and takes several ideas from [V2](design-b.md).
+This is the design that was built in step 6, and changed after seven reviews (decisions 33 to 70). It replaces [design A](design-a.md), and takes several ideas from [V2](design-b.md).
 Requirements (R) and scenarios (S) use the numbers agreed in steps 1 and 2.
 
 ## The idea
@@ -19,15 +19,15 @@ The code is the reference, and its comments describe every member.
 | Type | What it's for |
 |---|---|
 | [IAudioSystem](src/OSK.Petra.Audio/Ports/IAudioSystem.cs) | Creates voices, gets groups, pauses several groups at once, and is updated every frame |
-| [AudioSystemExtensions](src/OSK.Petra.Audio/AudioSystemExtensions.cs), [AudioVoiceOptions](src/OSK.Petra.Audio/Options/AudioVoiceOptions.cs) | `Play` creates a voice and starts it. The options choose how a voice is created |
+| [AudioSystemExtensions](src/OSK.Petra.Audio/AudioSystemExtensions.cs), [AudioVoiceOptions](src/OSK.Petra.Audio/Options/AudioVoiceOptions.cs) | `Play` creates a voice and starts it, and both can take only a cancellation token. The options choose how a voice is created |
 | [IAudioHandler](src/OSK.Petra.Audio/Models/IAudioHandler.cs) | What voices and groups share: `Volume`, `IsPlaying`, `Play`, `Pause`, `Resume`, `Reset`, `Stop` |
 | [IAudioVoice](src/OSK.Petra.Audio/Models/IAudioVoice.cs) | One voice: `State`, `PlaybackTime`, `Information`, `WaitForEndAsync`, `Dispose` |
 | [ISpatialAudioVoice](src/OSK.Petra.Audio/Models/ISpatialAudioVoice.cs) | A voice with a position: `SpatialPosition`, `SetSpatialPosition` |
-| [IAudioGroup](src/OSK.Petra.Audio/Models/IAudioGroup.cs) | One group: `IsMuted`, `IsPaused`, `DisplayName` |
+| [IAudioGroup](src/OSK.Petra.Audio/Models/IAudioGroup.cs) | One group: `IsMuted`, `IsPaused`, `DisplayName`, `Description` |
 | [AudioInformation](src/OSK.Petra.Audio/Models/AudioInformation.cs) | The length, and a reference to the file or the engine's object |
 | [IAudioDefinition](src/OSK.Petra.Audio/Models/IAudioDefinition.cs), [IAudioGroupDefinition](src/OSK.Petra.Audio/Models/IAudioGroupDefinition.cs) | Describe an audio or group, and its rules. Each engine implements them |
 | [IAudioEngine](src/OSK.Petra.Audio/Ports/IAudioEngine.cs), [IAudioPlayer](src/OSK.Petra.Audio/Ports/IAudioPlayer.cs), [ISpatialAudioPlayer](src/OSK.Petra.Audio/Ports/ISpatialAudioPlayer.cs) | What an engine integration implements |
-| [AudioEngine](src/OSK.Petra.Godot.Audio/AudioEngine.cs), [AudioDefinitionResource](src/OSK.Petra.Godot.Audio/AudioDefinitionResource.cs), [AudioGroupDefinitionResource](src/OSK.Petra.Godot.Audio/AudioGroupDefinitionResource.cs) | The Godot node and resources |
+| [AudioEngine](src/OSK.Petra.Godot.Audio/Scripts/AudioEngine.cs), [AudioDefinitionResource](src/OSK.Petra.Godot.Audio/Data/AudioDefinitionResource.cs), [AudioGroupDefinitionResource](src/OSK.Petra.Godot.Audio/Data/AudioGroupDefinitionResource.cs) | The Godot node and resources |
 
 ## Rules the API promises
 
@@ -40,7 +40,7 @@ The code is the reference, and its comments describe every member.
   allows pausing is paused.
 - It holds groups, not audio. Playing audio in it is an error, and its priority isn't used. Its limit is `AudioOptions.MaxVoices`, so
   setting `MaxVoices` on the group itself is invalid setup.
-- To change its display name or default volume, set up a group with the name `Master`.
+- To change its display name, description or default volume, set up a group with the name `Master`.
 
 ### Limits
 
@@ -87,6 +87,9 @@ that's full, the new voice is compared with the **lowest-priority** voice that c
    doesn't use its repeat delay.
 8. **Exceptions.** Only mistakes in the game's code or setup throw. Setup is checked when the system is first created, such as two groups with the
    same name or a limit below 1. Using a group that doesn't exist throws a `KeyNotFoundException`.
+9. **Cancelling.** Cancelling the token of a voice stops and releases it before `Cancel` returns, whether it's playing, paused or only prepared.
+   Playing it after that does nothing, and isn't an error. A voice only listens to its token while it has a player, so a token that lives
+   long doesn't keep ended voices in memory. It must be cancelled on the main thread, like every other call.
 
 ## Scenarios
 
@@ -98,6 +101,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OSK.Petra.Audio.Ports;
 using OSK.Petra.DependencyInjection;
 using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Scripts;
 
 namespace MyGame;
 
@@ -109,7 +113,8 @@ public partial class Startup : Node
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddGodotAudioSystem(_audioEngine);
+        services.AddSingleton<IAudioEngine>(_audioEngine);
+        services.AddGodotAudioSystem();
 
         // Game modules do this for their nodes
         var provider = services.BuildServiceProvider();
@@ -126,7 +131,7 @@ public partial class Startup : Node
 using Godot;
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Ports;
-using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -146,7 +151,7 @@ public partial class S1Menu : Node
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
-using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -200,6 +205,7 @@ using Godot;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
 using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -242,6 +248,7 @@ using OSK.Petra.Audio;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
 using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -280,7 +287,7 @@ way, and the music is never cut off by either one.
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
-using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -297,18 +304,19 @@ public class S5Charge(IAudioSystem audio, AudioDefinitionResource charge)
 
 ### S6. Missing content
 
-The audio uses `StreamPath`, so the game starts without the file.
+A DLC has its own audio resources along with their streams, so the game doesn't refer to files that aren't installed. If the audio of a resource is
+missing anyway, playing it fails without breaking the game.
 
 ```csharp game
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Ports;
-using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
 public class S6DlcVehicle(IAudioSystem audio, AudioDefinitionResource dlcEngine)
 {
-    // Called 60 times a second. The failure is logged once, and it works by itself after the content is installed
+    // Called 60 times a second. The failure is logged once, and it works by itself once the resource has its audio
     public void Update() => audio.Play(dlcEngine);
 }
 ```
@@ -318,7 +326,7 @@ public class S6DlcVehicle(IAudioSystem audio, AudioDefinitionResource dlcEngine)
 ```csharp game
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Ports;
-using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -347,6 +355,7 @@ using Godot;
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Ports;
 using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -410,7 +419,7 @@ using Godot;
 using OSK.Petra.Audio;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
-using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
 
 namespace MyGame;
 
@@ -505,13 +514,44 @@ public class S11FakePlayer : ISpatialAudioPlayer
 - A new option for an audio is a new property on `IAudioDefinition`. It can have a default implementation, so engines that don't know it yet
   keep working.
 
+### S13. Leaving a house in a city
+
+The house is a scene inside the city. Leaving it stops its audio, and the city keeps playing. Unloading the city stops both.
+
+```csharp game
+using Godot;
+using OSK.Petra.Audio;
+using OSK.Petra.Audio.Ports;
+using OSK.Petra.Godot.Audio;
+using OSK.Petra.Godot.Audio.Data;
+using System.Threading;
+
+namespace MyGame;
+
+public partial class S13Area : Node3D
+{
+    private readonly CancellationTokenSource _unloaded = new();
+
+    [Export] private AudioDefinitionResource _ambience = null!;
+    [Export] private AudioDefinitionResource _door = null!;
+
+    public IAudioSystem Audio { get; set; } = null!;
+
+    public void PlayAmbience() => Audio.Play(_ambience, _unloaded.Token);
+
+    public void OpenDoor(Vector3 position) => Audio.PlayAt(_door, position, _unloaded.Token);
+
+    public override void _ExitTree() => _unloaded.Cancel();
+}
+```
+
 ## What was verified
 
 | Claim | How |
 |---|---|
-| Every scenario works | The code in this file was run in Godot 4.7.2 headless, in a game that installs both packages: 40 checks |
+| Every scenario works | The code in this file was run in Godot 4.7.2 headless, in a game that installs both packages: 47 checks |
 | `Data` is null on a failed `Output`, so reading `Play(...).Data` never throws. Using it still needs a null check | Run with OSK.Operations.Outputs 1.4.0 |
-| The rules above work | 133 unit tests for the core, and 98 other checks of the integration in Godot 4.7.2 headless |
+| The rules above work | 145 unit tests for the core, and 96 other checks of the integration in Godot 4.7.2 headless |
 | `IsLooping` overrides the file's own loop setting, and the file isn't changed | Same Godot checks, with WAV, MP3 and Ogg Vorbis files. The integration plays a copy |
 | Jumping, resetting and pausing work for 2D, 3D and other audio, also right after starting | Same Godot checks. Godot ignores a pause before a 2D or 3D player has started, and can't move a paused player, so the integration handles both |
 | A one-shot still ends without a device, on time | Godot 4.7.2 headless: 0.3s of audio ended after about 0.3s |
@@ -532,8 +572,6 @@ public class S11FakePlayer : ISpatialAudioPlayer
 ## Known weaknesses
 
 - `Play(...).Data` is null if playing failed, as with every `Output`. The compiler doesn't warn about it, so check it before use.
-- In Godot, `MaxVoices` and `Priority` still apply after their checkbox is turned off, and code can't set them on a resource. Both come from
-  `NullableInt` in OSK.Petra.Godot.Primitives.
 - `PauseGroups` with an empty array pauses every group, because it can't be told apart from a call without names.
 - Audio without a name that plays the same file in two groups shares its limit and repeat delay. Setting `AudioName` keeps them apart.
 - An engine only accepts its own kind of `IAudioDefinition`. The wrong kind is only found when a voice is created. In return, each engine can
@@ -617,3 +655,10 @@ voice is a player.
 | 61 | `IAudioHandler` | `IAudioControl` | It handles audio, as `IAbilityHandler` and `IEffectHandler` in the Abilities library handle theirs |
 | 62 | `RepeatDelay` | `Cooldown` | In games, a cooldown sounds like spells and abilities |
 | 63 | The audio to play isn't nullable. Passing null anyway is still a logged error | A nullable parameter | Playing always needs audio, and the compiler now says so. The check stays for a field that's forgotten in the inspector, which the compiler can't see |
+| 64 | In the Godot package, resources are in `Data`, the node in `Scripts`, and extension methods in the root namespace | Everything in the root namespace | It matches the other Petra Godot projects |
+| 65 | A `CancellationToken` in `AudioVoiceOptions` | Only `Stop` on each voice, which I had proposed when comparing with V2 | A level can stop everything it started without keeping track of its voices, and a scene inside it can have its own token. V2 kept ended sounds in memory for as long as the token lived, and this doesn't |
+| 66 | The game adds the `AudioEngine` node to its services as `IAudioEngine` | Passing the node to `AddGodotAudioSystem` | Your decision. The game may have to search the scene tree for the node, so it chooses how to get it |
+| 67 | Creating and playing can take just a cancellation token, also at a position or following a node | Options for every token | It's the most common setting, and V2 had it on every form as well. Anything more needs the options. `Play` with neither uses the overload with the token, so the options aren't optional there |
+| 68 | A nullable `Description` on groups | An empty text when there's none | A settings screen can tell players what a group is for. Null makes it clear that there's nothing to show. In Godot, an empty field counts as none |
+| 69 | `Stream` is the only way to set the audio of a resource | `StreamPath`, a file that's loaded when it's first needed | Two fields for the same thing were confusing. DLC is made like any other content, with its own resources, so the path had no use. It can be added later |
+| 70 | The Godot resources are `[Tool]` classes | Plain classes | Otherwise, the editor can't assign them to a game script that's a `[Tool]` itself, and logs an `InvalidCastException`. The resources of the other Petra projects do the same |

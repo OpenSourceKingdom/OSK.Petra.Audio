@@ -13,6 +13,8 @@ internal class MasterAudioGroupDefinition : IAudioGroupDefinition
 
     public string DisplayName => Name;
 
+    public string? Description => null;
+
     public float DefaultVolume => 1;
 
     public bool AllowPausing => true;

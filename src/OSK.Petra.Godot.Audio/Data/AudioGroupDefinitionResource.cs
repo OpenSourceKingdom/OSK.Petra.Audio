@@ -2,7 +2,7 @@ using Godot;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Godot.Primitives.Data.Nullables;
 
-namespace OSK.Petra.Godot.Audio;
+namespace OSK.Petra.Godot.Audio.Data;
 
 /// <summary>
 /// A group of audio that's configured in the inspector.
@@ -11,9 +11,10 @@ namespace OSK.Petra.Godot.Audio;
 /// 💡Notes:
 /// <list type="bullet">
 /// <item>Each group needs an audio bus with the same name. The volume of that bus is replaced by the group's volume.</item>
-/// <item>The group Master always exists. Only create one to change its display name or default volume.</item>
+/// <item>The group Master always exists. Only create one to change its display name, description or default volume.</item>
 /// </list>
 /// </remarks>
+[Tool]
 [GlobalClass]
 public partial class AudioGroupDefinitionResource : Resource, IAudioGroupDefinition
 {
@@ -30,6 +31,12 @@ public partial class AudioGroupDefinitionResource : Resource, IAudioGroupDefinit
     /// </summary>
     [Export]
     public string DisplayName { get; set; } = "";
+
+    /// <summary>
+    /// Tells players what the group is for. If it's empty, the group has no description.
+    /// </summary>
+    [Export(PropertyHint.MultilineText)]
+    public string Description { get; set; } = "";
 
     /// <summary>
     /// The volume until the game sets another one.
@@ -68,6 +75,8 @@ public partial class AudioGroupDefinitionResource : Resource, IAudioGroupDefinit
     AudioGroupName IAudioGroupDefinition.Name => GroupName;
 
     string IAudioGroupDefinition.DisplayName => string.IsNullOrWhiteSpace(DisplayName) ? GroupName : DisplayName;
+
+    string IAudioGroupDefinition.Description => string.IsNullOrWhiteSpace(Description) ? null : Description;
 
     int? IAudioGroupDefinition.MaxVoices => MaxVoices;
 

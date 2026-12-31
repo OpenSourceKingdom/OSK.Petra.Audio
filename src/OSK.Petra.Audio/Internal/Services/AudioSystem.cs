@@ -86,7 +86,7 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
         }
 
         options ??= new AudioVoiceOptions();
-        var voice = new AudioVoice(audio, _groupCollection.Find(audio.Group)!, this, ShouldRelease(audio, options));
+        var voice = new AudioVoice(audio, _groupCollection.Find(audio.Group)!, this, ShouldRelease(audio, options), options.CancellationToken);
         var output = Initialize(voice, options);
 
         return output.IsSuccessful ? Out.Success<IAudioVoice>(voice) : output.As<IAudioVoice>();
@@ -107,7 +107,8 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
         }
 
         options ??= new AudioVoiceOptions();
-        var voice = new SpatialAudioVoice(audio, _groupCollection.Find(audio.Group)!, this, ShouldRelease(audio, options), position.Value, placement!.Target);
+        var voice = new SpatialAudioVoice(audio, _groupCollection.Find(audio.Group)!, this, ShouldRelease(audio, options), options.CancellationToken,
+            position.Value, placement!.Target);
         var output = Initialize(voice, options);
 
         return output.IsSuccessful ? Out.Success<ISpatialAudioVoice>(voice) : output.As<ISpatialAudioVoice>();
@@ -164,6 +165,12 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
     /// </summary>
     public Output Start(AudioVoice voice)
     {
+        // Not an error, because code that's still running while its level is unloaded is normal
+        if (voice.IsCancelled)
+        {
+            voice.Cancel();
+            return Out.Success();
+        }
         if (voice.IsReleased)
         {
             return FailAudio(voice.Name, Out.InvalidRequest(
@@ -287,7 +294,7 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
     {
         voice.Volume = options.Volume;
         voice.PlaybackTime = options.PlaybackTime;
-        if (options.StartImmediately)
+        if (options.StartImmediately || voice.IsCancelled)
         {
             // It only gets a player if the limits allow it to start
             return Start(voice);

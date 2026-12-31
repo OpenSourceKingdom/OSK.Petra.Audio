@@ -3,12 +3,13 @@ using OSK.Operations.Outputs.Models;
 using OSK.Petra.Audio.Internal.Services;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
+using System.Threading;
 
 namespace OSK.Petra.Audio.Internal;
 
-internal class SpatialAudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem system, bool releaseWhenEnded, SpatialPosition position,
-    IAudioTarget? target)
-    : AudioVoice(audio, group, system, releaseWhenEnded), ISpatialAudioVoice
+internal class SpatialAudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem system, bool releaseWhenEnded,
+    CancellationToken cancellationToken, SpatialPosition position, IAudioTarget? target)
+    : AudioVoice(audio, group, system, releaseWhenEnded, cancellationToken), ISpatialAudioVoice
 {
     #region Variables
 

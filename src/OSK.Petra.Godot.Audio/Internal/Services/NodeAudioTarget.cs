@@ -1,7 +1,7 @@
 using Godot;
 using OSK.Petra.Audio.Models;
 
-namespace OSK.Petra.Godot.Audio.Internal;
+namespace OSK.Petra.Godot.Audio.Internal.Services;
 
 /// <summary>
 /// A <see cref="Node2D"/> or <see cref="Node3D"/> that a voice follows until it leaves the scene tree.

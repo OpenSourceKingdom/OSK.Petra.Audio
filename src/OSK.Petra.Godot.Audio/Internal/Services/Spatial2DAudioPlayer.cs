@@ -1,9 +1,23 @@
 using Godot;
+using OSK.Petra.Audio.Models;
+using OSK.Petra.Audio.Ports;
 
-namespace OSK.Petra.Godot.Audio.Internal;
+namespace OSK.Petra.Godot.Audio.Internal.Services;
 
-internal class NonSpatialAudioPlayer(AudioStreamPlayer player) : GodotAudioPlayer<AudioStreamPlayer>(player)
+internal class Spatial2DAudioPlayer(AudioStreamPlayer2D player) : GodotAudioPlayer<AudioStreamPlayer2D>(player), ISpatialAudioPlayer
 {
+    #region ISpatialAudioPlayer
+
+    public void SetSpatialPosition(SpatialPosition position)
+    {
+        if (IsAvailable)
+        {
+            Player.Position = new Vector2(position.Value.X, position.Value.Y);
+        }
+    }
+
+    #endregion
+
     #region GodotAudioPlayer Overrides
 
     protected override bool IsPlayerPlaying => Player.Playing;

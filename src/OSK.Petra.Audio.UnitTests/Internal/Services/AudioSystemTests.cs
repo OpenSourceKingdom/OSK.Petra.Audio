@@ -587,9 +587,202 @@ public class AudioSystemTests
         Assert.False(player.IsPaused);
     }
 
+    [Fact]
+    public async Task Play_TokenCancelled_StopsOnlyItsVoicesImmediately()
+    {
+        // Arrange
+        using var house = new CancellationTokenSource();
+        using var city = new CancellationTokenSource();
+        var door = _system.Play(CreateAudio("door"), new AudioVoiceOptions { CancellationToken = house.Token }).Data;
+        var clock = _system.Play(CreateAudio("clock", isLooping: true), AudioPlacement.Following(new FakeAudioTarget()),
+            new AudioVoiceOptions { CancellationToken = house.Token }).Data;
+        var radio = _system.Play(CreateAudio("radio"), new AudioVoiceOptions { CancellationToken = house.Token }).Data;
+        var traffic = _system.Play(CreateAudio("traffic"), new AudioVoiceOptions { CancellationToken = city.Token }).Data;
+        radio.Pause();
+        var waiting = door.WaitForEndAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        house.Cancel();
+
+        // Assert
+        Assert.Equal([AudioState.Stopped, AudioState.Stopped, AudioState.Stopped], new[] { door.State, clock.State, radio.State });
+        Assert.Equal(AudioState.Playing, traffic.State);
+        Assert.Equal([1, 1, 1, 0], _engine.Players.Select(player => player.DisposeCount));
+        Assert.Equal(AudioState.Stopped, await waiting);
+    }
+
+    [Fact]
+    public void Play_OnlyToken_StartsVoiceThatStopsWhenCancelled()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var voice = _system.Play(CreateAudio(), level.Token).Data;
+        var stateBefore = voice.State;
+
+        // Act
+        level.Cancel();
+
+        // Assert
+        Assert.Equal(AudioState.Playing, stateBefore);
+        Assert.Equal(AudioState.Stopped, voice.State);
+    }
+
+    [Fact]
+    public void Play_PlacementAndToken_StartsVoiceThereThatStopsWhenCancelled()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var voice = _system.Play(CreateAudio(), AudioPlacement.At(new SpatialPosition(new Vector3(1, 2, 3))), level.Token).Data;
+        var stateBefore = voice.State;
+
+        // Act
+        level.Cancel();
+
+        // Assert
+        Assert.Equal(AudioState.Playing, stateBefore);
+        Assert.Equal(new Vector3(1, 2, 3), voice.SpatialPosition.Value);
+        Assert.Equal(AudioState.Stopped, voice.State);
+    }
+
+    [Fact]
+    public void Play_TokenAlreadyCancelled_PlaysNothingWithoutError()
+    {
+        // Arrange
+        var options = new AudioVoiceOptions { CancellationToken = new CancellationToken(canceled: true) };
+
+        // Act
+        var output = _system.Play(CreateAudio(), options);
+
+        // Assert
+        Assert.True(output.IsSuccessful);
+        Assert.Equal(AudioState.Stopped, output.Data.State);
+        Assert.Empty(_engine.Players);
+        Assert.Equal(0, CountLogs());
+    }
+
+    [Fact]
+    public void Play_TokenCancelledAfterVoiceEnded_LeavesVoiceAlone()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var voice = _system.Play(CreateAudio(), new AudioVoiceOptions { CancellationToken = level.Token, ReleaseWhenEnded = false }).Data;
+        _engine.Players[0].IsPlaying = false;
+        _system.Update(TimeSpan.FromSeconds(0.016));
+
+        // Act
+        level.Cancel();
+
+        // Assert
+        Assert.Equal(AudioState.Finished, voice.State);
+        Assert.Equal(1, _engine.Players[0].DisposeCount);
+    }
+
+    [Fact]
+    public void Play_OtherVoiceWithSameTokenEnded_StillStopsWhenCancelled()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var options = new AudioVoiceOptions { CancellationToken = level.Token };
+        var ended = _system.Play(CreateAudio("door"), options).Data;
+        var playing = _system.Play(CreateAudio("clock"), options).Data;
+        ended.Dispose();
+        var stateAfterOtherEnded = playing.State;
+
+        // Act
+        level.Cancel();
+
+        // Assert
+        Assert.Equal(AudioState.Playing, stateAfterOtherEnded);
+        Assert.Equal(AudioState.Stopped, playing.State);
+        Assert.Equal([1, 1], _engine.Players.Select(player => player.DisposeCount));
+    }
+
+    [Fact]
+    public void Play_VoicePlayedAgainThenTokenCancelled_StopsIt()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var voice = _system.Play(CreateAudio(isLooping: true), new AudioVoiceOptions { CancellationToken = level.Token }).Data;
+        voice.Stop();
+        voice.Play();
+
+        // Act
+        level.Cancel();
+
+        // Assert
+        Assert.Equal(AudioState.Stopped, voice.State);
+        Assert.Equal([1, 1], _engine.Players.Select(player => player.DisposeCount));
+    }
+
+    [Fact]
+    public void Play_LimitFullOfCancelledVoices_StartsVoice()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var audio = CreateAudio(maxVoices: 1);
+        _system.Play(audio, new AudioVoiceOptions { CancellationToken = level.Token });
+        level.Cancel();
+
+        // Act
+        var output = _system.Play(audio);
+
+        // Assert
+        Assert.Equal(AudioState.Playing, output.Data.State);
+    }
+
     #endregion
 
     #region CreateVoice
+
+    [Fact]
+    public void CreateVoice_OnlyToken_WaitsAndIsReleasedWhenCancelled()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        _system.CreateVoice(CreateAudio(), level.Token);
+        _system.CreateVoice(CreateAudio(), AudioPlacement.At(default), level.Token);
+
+        // Act
+        level.Cancel();
+
+        // Assert
+        Assert.Equal([0, 0], _engine.Players.Select(player => player.PlayCount));
+        Assert.Equal([1, 1], _engine.Players.Select(player => player.DisposeCount));
+    }
+
+    [Fact]
+    public void CreateVoice_TokenCancelledBeforePlaying_ReleasesPlayerAndNeverPlays()
+    {
+        // Arrange
+        using var level = new CancellationTokenSource();
+        var voice = _system.CreateVoice(CreateAudio(), new AudioVoiceOptions { CancellationToken = level.Token }).Data;
+        level.Cancel();
+
+        // Act
+        var output = voice.Play();
+
+        // Assert
+        var player = Assert.Single(_engine.Players);
+        Assert.True(output.IsSuccessful);
+        Assert.Equal(AudioState.Stopped, voice.State);
+        Assert.Equal(0, player.PlayCount);
+        Assert.Equal(1, player.DisposeCount);
+        Assert.Equal(0, CountLogs());
+    }
+
+    [Fact]
+    public void CreateVoice_TokenAlreadyCancelled_PreparesNothing()
+    {
+        // Arrange
+        var options = new AudioVoiceOptions { CancellationToken = new CancellationToken(canceled: true) };
+
+        // Act
+        var output = _system.CreateVoice(CreateAudio(), options);
+
+        // Assert
+        Assert.True(output.IsSuccessful);
+        Assert.Empty(_engine.Players);
+    }
 
     [Fact]
     public void CreateVoice_ValidAudio_WaitsUntilPlayed()

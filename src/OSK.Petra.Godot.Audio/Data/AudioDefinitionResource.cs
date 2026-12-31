@@ -4,7 +4,7 @@ using OSK.Petra.Godot.Audio.Internal;
 using OSK.Petra.Godot.Primitives.Data.Nullables;
 using System;
 
-namespace OSK.Petra.Godot.Audio;
+namespace OSK.Petra.Godot.Audio.Data;
 
 /// <summary>
 /// Audio that's configured in the inspector, or created in code to play a single stream.
@@ -16,6 +16,7 @@ namespace OSK.Petra.Godot.Audio;
 /// <item>If neither has a path, such as for a stream that was created in code, keep one resource to play it several times. A new one counts as other audio.</item>
 /// </list>
 /// </remarks>
+[Tool]
 [GlobalClass]
 public partial class AudioDefinitionResource : Resource, IAudioDefinition
 {
@@ -38,12 +39,6 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
     /// </summary>
     [Export]
     public AudioStream Stream { get; set; }
-
-    /// <summary>
-    /// The file to load when it's first needed, for content that may not be installed. It's only used without a <see cref="Stream"/>.
-    /// </summary>
-    [Export(PropertyHint.File)]
-    public string StreamPath { get; set; } = "";
 
     /// <summary>
     /// Whether the audio repeats until it's stopped.
@@ -89,7 +84,6 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
     [Export]
     public float MaxDistance { get; set; }
 
-    private AudioStream _loadedStream;
     private AudioStream _playableStream;
     private (AudioStream Stream, bool IsLooping) _playableSource;
 
@@ -134,20 +128,20 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
     #region Api
 
     /// <summary>
-    /// Gets the audio with the loop setting of this resource, or null if there's none or its file is missing.
+    /// Gets the audio with the loop setting of this resource, or null if there's none.
     /// </summary>
     internal AudioStream GetPlayableStream()
     {
-        var source = (Stream: Stream ?? LoadStream(), IsLooping);
-        if (source.Stream is null)
+        if (Stream is null)
         {
             return null;
         }
 
         // Changing the loop setting can take a copy of the audio, so it's kept for the next time
+        var source = (Stream, IsLooping);
         if (_playableStream is null || _playableSource != source)
         {
-            _playableStream = StreamLooping.Apply(source.Stream, IsLooping);
+            _playableStream = StreamLooping.Apply(Stream, IsLooping);
             _playableSource = source;
         }
 
@@ -155,24 +149,23 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
     }
 
     /// <summary>
-    /// Describes the audio, or returns null if there's none or its file is missing.
+    /// Describes the audio, or returns null if there's none.
     /// </summary>
     internal AudioInformation GetInformation()
     {
-        var stream = Stream ?? LoadStream();
-        if (stream is null)
+        if (Stream is null)
         {
             return null;
         }
 
         // Audio that's saved inside a scene or resource has a path with "::", and no file of its own
-        var filePath = string.IsNullOrEmpty(stream.ResourcePath) || stream.ResourcePath.Contains("::") ? null : stream.ResourcePath;
+        var filePath = string.IsNullOrEmpty(Stream.ResourcePath) || Stream.ResourcePath.Contains("::") ? null : Stream.ResourcePath;
 
         // Once it has played, a randomizer can report the length of one of its clips
-        var length = stream is AudioStreamRandomizer ? 0 : stream.GetLength();
+        var length = Stream is AudioStreamRandomizer ? 0 : Stream.GetLength();
 
         AudioReference reference = filePath is null
-            ? new AudioSourceReference(stream)
+            ? new AudioSourceReference(Stream)
             : new AudioFileReference(filePath) { Size = GetFileSize(filePath) };
 
         return new AudioInformation(reference)
@@ -198,22 +191,6 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
         return file is null ? null : (long)file.GetLength();
     }
 
-    private AudioStream LoadStream()
-    {
-        if (_loadedStream is null && StreamFileExists())
-        {
-            _loadedStream = ResourceLoader.Load(StreamPath) as AudioStream;
-        }
-
-        return _loadedStream;
-    }
-
-    // Godot logs an error every time a missing file is loaded, and even when checking for an unknown uid
-    private bool StreamFileExists()
-        => !string.IsNullOrEmpty(StreamPath)
-            && (!StreamPath.StartsWith("uid://", StringComparison.Ordinal) || ResourceUid.HasId(ResourceUid.TextToId(StreamPath)))
-            && ResourceLoader.Exists(StreamPath);
-
     // Limits and repeat delays need a name, so audio without one uses what Godot knows it by
     private string GetAudioName()
     {
@@ -222,7 +199,7 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
             return AudioName;
         }
 
-        foreach (var path in new[] { ResourcePath, Stream?.ResourcePath, StreamPath })
+        foreach (var path in new[] { ResourcePath, Stream?.ResourcePath })
         {
             if (!string.IsNullOrEmpty(path))
             {

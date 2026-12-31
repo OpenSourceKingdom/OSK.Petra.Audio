@@ -30,7 +30,7 @@ public class AudioGroupTests
         _mockLogger.Setup(logger => logger.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
         _engine = new FakeAudioEngine
         {
-            Groups = [new FakeAudioGroupDefinition("Music") { AllowPausing = false, DisplayName = "Songs" }, new FakeAudioGroupDefinition("SFX")]
+            Groups = [new FakeAudioGroupDefinition("Music") { AllowPausing = false, DisplayName = "Songs", Description = "Background music" }, new FakeAudioGroupDefinition("SFX")]
         };
         var system = new AudioSystem(_engine, Microsoft.Extensions.Options.Options.Create(new AudioOptions()), _mockLogger.Object);
         _master = system.Groups[AudioGroupName.Master];
@@ -54,6 +54,22 @@ public class AudioGroupTests
 
         // Assert
         Assert.Equal(["Songs", "SFX"], names);
+    }
+
+    #endregion
+
+    #region Description
+
+    [Fact]
+    public void Description_SetOrNot_IsNullWithoutOne()
+    {
+        // Arrange
+
+        // Act
+        string?[] descriptions = [_music.Description, _effects.Description, _master.Description];
+
+        // Assert
+        Assert.Equal(["Background music", null, null], descriptions);
     }
 
     #endregion

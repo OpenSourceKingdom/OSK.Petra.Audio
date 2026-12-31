@@ -10,6 +10,8 @@ public class FakeAudioGroupDefinition(AudioGroupName name) : IAudioGroupDefiniti
 
     public string DisplayName { get; init; } = name.Name;
 
+    public string? Description { get; init; }
+
     public float DefaultVolume { get; init; } = 1;
 
     public bool AllowPausing { get; init; } = true;

@@ -8,7 +8,7 @@ namespace OSK.Petra.Audio.Models;
 /// <remarks>
 /// 💡Notes:
 /// <list type="bullet">
-/// <item><see cref="AudioGroupName.Master"/> always exists. Only describe it to change its display name or default volume.</item>
+/// <item><see cref="AudioGroupName.Master"/> always exists. Only describe it to change its display name, description or default volume.</item>
 /// <item>Master holds groups instead of audio, so its priority isn't used. Its limit is <see cref="AudioOptions.MaxVoices"/>, and setting <see cref="MaxVoices"/> on it is an error.</item>
 /// </list>
 /// </remarks>
@@ -23,6 +23,11 @@ public interface IAudioGroupDefinition
     /// The name to show to players, such as on a volume slider.
     /// </summary>
     string DisplayName { get; }
+
+    /// <summary>
+    /// Tells players what the group is for, such as next to its volume slider. It's null if there's no description.
+    /// </summary>
+    string? Description { get; }
 
     /// <summary>
     /// The volume from 0 to 1 until the game sets another one.

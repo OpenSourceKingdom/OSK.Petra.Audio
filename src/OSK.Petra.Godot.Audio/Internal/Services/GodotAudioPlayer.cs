@@ -2,9 +2,10 @@ using Godot;
 using OSK.Operations.Outputs;
 using OSK.Operations.Outputs.Models;
 using OSK.Petra.Audio.Ports;
+using OSK.Petra.Godot.Audio.Scripts;
 using System;
 
-namespace OSK.Petra.Godot.Audio.Internal;
+namespace OSK.Petra.Godot.Audio.Internal.Services;
 
 /// <summary>
 /// The parts that Godot's three audio players have in common, because they don't share a base class.

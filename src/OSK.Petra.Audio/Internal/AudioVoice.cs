@@ -9,12 +9,16 @@ using System.Threading.Tasks;
 
 namespace OSK.Petra.Audio.Internal;
 
-internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem system, bool releaseWhenEnded) : IAudioVoice
+internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem system, bool releaseWhenEnded, CancellationToken cancellationToken)
+    : IAudioVoice
 {
     #region Variables
 
     // Only set from when it's prepared until the voice ends, so that a voice that's kept doesn't hold on to anything of the engine
     private IAudioPlayer? _player;
+
+    // Only registered while there's a player, so that a token that lives long doesn't keep voices that have ended in memory
+    private CancellationTokenRegistration _cancellation;
 
     private float _volume = 1;
     private TimeSpan _startTime;
@@ -168,6 +172,8 @@ internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem 
     /// </summary>
     public bool IsReleased { get; private set; }
 
+    public bool IsCancelled => cancellationToken.IsCancellationRequested;
+
     public bool HasReachedEnd => IsPlaying && _player is { IsPlaying: false };
 
     /// <summary>
@@ -196,6 +202,7 @@ internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem 
         _player = output.Data;
         _player.SetVolume(_volume);
         system.AddVoice(this);
+        _cancellation = cancellationToken.Register(Cancel);
 
         return Out.Success();
     }
@@ -250,6 +257,15 @@ internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem 
     }
 
     /// <summary>
+    /// Stops the voice for good, because its token was cancelled.
+    /// </summary>
+    public void Cancel()
+    {
+        Dispose();
+        _inactiveState = AudioState.Stopped;
+    }
+
+    /// <summary>
     /// Pauses or resumes the player, if the voice or its group changed.
     /// </summary>
     public void ApplyPause()
@@ -291,6 +307,7 @@ internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem 
         }
 
         _player = null;
+        _cancellation.Dispose();
         player.Dispose();
         system.RemoveVoice(this);
     }

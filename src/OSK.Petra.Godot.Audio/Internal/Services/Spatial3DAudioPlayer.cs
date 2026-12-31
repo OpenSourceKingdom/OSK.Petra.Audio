@@ -3,7 +3,7 @@ using OSK.Extensions.Petra.Godot;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
 
-namespace OSK.Petra.Godot.Audio.Internal;
+namespace OSK.Petra.Godot.Audio.Internal.Services;
 
 internal class Spatial3DAudioPlayer(AudioStreamPlayer3D player) : GodotAudioPlayer<AudioStreamPlayer3D>(player), ISpatialAudioPlayer
 {

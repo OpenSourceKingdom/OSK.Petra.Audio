@@ -25,11 +25,15 @@ groups, and the library handles limits, priorities, pausing, looping and followi
 2. Create an `AudioGroupDefinitionResource` for each group. Its `GroupName` must be the name of the bus.
 3. Add an `AudioEngine` node that stays for the whole game, such as in an autoload scene, and list the groups on it.
 4. Create an `AudioDefinitionResource` for each audio, and choose its group and stream.
-5. Register the audio system with the node:
+5. Register the node as the `IAudioEngine`, along with the audio system:
 
 ```csharp
-services.AddGodotAudioSystem(audioEngine);
+services.AddSingleton<IAudioEngine>(audioEngine);
+services.AddGodotAudioSystem();
 ```
+
+   To find the node in the scene tree instead, use `AddSingletonNode<IAudioEngine, AudioEngine>(rootNode)` from the package
+   `OSK.Extensions.Petra.Godot.DependencyInjection`.
 
 6. The node updates the audio system every frame, and gets it with `[Inject]`. A `GameServiceModule` injects it into its child nodes. Without
    modules, do it yourself after building the services:
@@ -71,7 +75,6 @@ public partial class Vehicle : Node3D
 - These take Godot's vectors and nodes. Anywhere else, `ToSpatialPosition()` converts a `Vector2` or `Vector3`.
 - The volume of a group replaces the volume of its bus. Audio from other libraries follows a group if it plays on the group's bus.
 - For several clips, or a random pitch and volume, use an `AudioStreamRandomizer` as the stream.
-- For content that may not be installed, set `StreamPath` instead of `Stream`. The file is loaded when it's first needed.
 
 ## Playing audio
 
@@ -150,6 +153,34 @@ voice.Dispose();
   includes the size of most files.
 - `ISpatialAudioVoice` also has `SpatialPosition` and `SetSpatialPosition`. Moving a voice that follows a node stops it from following.
 
+## Stopping audio with a level
+
+Give the voices of a level the same `CancellationToken`, and cancel it when the level is unloaded. They all stop immediately, so the game doesn't
+have to keep track of them:
+
+```csharp
+public partial class House : Node3D
+{
+    private readonly CancellationTokenSource _unloaded = new();
+
+    [Export]
+    private AudioDefinitionResource _clock;
+
+    public IAudioSystem Audio { get; set; }
+
+    public void StartClock() => Audio.Play(_clock, _unloaded.Token);
+
+    public override void _ExitTree() => _unloaded.Cancel();
+}
+```
+
+- Every method that creates or plays a voice takes a token. With other settings, set it in `AudioVoiceOptions` instead.
+- Each scene can have its own token. Leaving a house stops the audio of the house, while the city around it keeps playing.
+- The voices are released, including those of looping audio and those that haven't been played yet.
+- Playing with a token that's already cancelled does nothing. It isn't an error, and the voice is `Stopped`.
+- Cancel the token from the game's main thread. `CancelAfter` cancels from another thread, so don't use it here.
+- The token of `WaitForEndAsync` is separate. It only cancels waiting, and the voice keeps playing.
+
 ## Groups
 
 ```csharp
@@ -166,7 +197,8 @@ audio.Groups[AudioGroupName.Master].Volume = 0.8f;
 - Changes apply immediately to every voice in the group. The volume of each voice itself stays the same.
 - Volumes are from 0 to 1.
 - `Master` always exists and holds every other group. Its volume and mute apply on top of theirs, and never change them.
-- Go through `Groups` for every group, such as to show volume sliders with their `DisplayName`.
+- Go through `Groups` for every group, such as to show volume sliders with their `DisplayName`. `Description` can tell players what the group is for,
+  and is null if there's none.
 - A name that doesn't exist throws a `KeyNotFoundException` that lists the groups. Names are case-sensitive, so it helps to keep them in one
   static class.
 - The library doesn't save volumes. Set them again when the game starts.
@@ -200,7 +232,7 @@ voice is compared with the least important one that's active:
 - The limit of an audio uses the strategy of its group. The limit of the whole game uses the one in `AudioOptions`.
 
 ```csharp
-services.AddGodotAudioSystem(audioEngine, options => options.MaxVoices = 64);
+services.AddGodotAudioSystem(options => options.MaxVoices = 64);
 ```
 
 ## Other engines

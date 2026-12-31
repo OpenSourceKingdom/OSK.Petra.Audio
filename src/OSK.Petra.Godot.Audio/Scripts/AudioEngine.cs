@@ -4,11 +4,12 @@ using OSK.Operations.Outputs.Models;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Audio.Ports;
 using OSK.Petra.DependencyInjection.Attributes;
-using OSK.Petra.Godot.Audio.Internal;
+using OSK.Petra.Godot.Audio.Data;
+using OSK.Petra.Godot.Audio.Internal.Services;
 using System;
 using System.Collections.Generic;
 
-namespace OSK.Petra.Godot.Audio;
+namespace OSK.Petra.Godot.Audio.Scripts;
 
 /// <summary>
 /// Plays the audio in Godot, with the groups that are configured in the inspector.
@@ -82,7 +83,7 @@ public partial class AudioEngine : Node, IAudioEngine
 
         return resource.GetInformation() is { } information
             ? Out.Success(information)
-            : MissingAudio(resource).As<AudioInformation>();
+            : MissingAudio().As<AudioInformation>();
     }
 
     /// <inheritdoc/>
@@ -169,15 +170,12 @@ public partial class AudioEngine : Node, IAudioEngine
 
         return resource.GetPlayableStream() is { } stream
             ? Out.Success(stream)
-            : MissingAudio(resource).As<AudioStream>();
+            : MissingAudio().As<AudioStream>();
     }
 
     private static Output InvalidDefinition() => Out.InvalidRequest($"It must be an {nameof(AudioDefinitionResource)}.");
 
-    private static Output MissingAudio(AudioDefinitionResource resource)
-        => Out.DataNotFound(string.IsNullOrEmpty(resource.StreamPath)
-            ? "It has no audio."
-            : $"Its audio file is missing or isn't audio: {resource.StreamPath}");
+    private static Output MissingAudio() => Out.DataNotFound("It has no audio.");
 
     private static Output MissingBus(string bus)
         => Out.DataNotFound($"There's no audio bus named \"{bus}\". Add it to the project's audio bus layout.");

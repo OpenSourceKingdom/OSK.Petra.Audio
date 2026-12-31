@@ -81,6 +81,8 @@ internal class AudioGroup(IAudioGroupDefinition definition, AudioSystem system) 
 
     public string DisplayName => definition.DisplayName;
 
+    public string? Description => definition.Description;
+
     public bool IsMuted
     {
         get => _isMuted;

@@ -26,6 +26,11 @@ public interface IAudioGroup : IAudioHandler
     string DisplayName { get; }
 
     /// <summary>
+    /// Tells players what the group is for, such as next to its volume slider. It's null if there's no description.
+    /// </summary>
+    string? Description { get; }
+
+    /// <summary>
     /// Whether the group itself is silent. It stays the same while Master is muted.
     /// </summary>
     bool IsMuted { get; set; }
