@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="OSK.Petra.Godot.Audio/OSK.Petra.Godot.Audio.csproj" />
+  <Project Path="OSK.Petra.Audio/OSK.Petra.Audio.csproj" />
+  <Project Path="OSK.Petra.Audio.UnitTests/OSK.Petra.Audio.UnitTests.csproj" />
+</Solution>
