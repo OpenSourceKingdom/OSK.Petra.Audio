@@ -111,7 +111,7 @@ var horn = new AudioDefinitionResource(stream, "SFX") { RepeatDelay = new TimeSp
 audio.Play(horn);
 ```
 
-- `Play` is an extension method, which needs `using OSK.Petra.Audio;`.
+- `Play` is an extension method, which needs `using OSK.Petra.Audio;`. `TimeSpanResource` needs `using OSK.Petra.Godot.Primitives.Data;`.
 - Limits and repeat delays are shared by audio with the same name. Without an `AudioName`, that's the path of the resource, or else of its stream.
   Keep the resource if neither has a path, such as for a stream that's created in code.
 
@@ -144,6 +144,7 @@ voice.Stop();
 voice.Dispose();
 ```
 
+- A created voice is silent until you call `Play` on it. To hear audio right away, use `Play` on the system instead of `CreateVoice`.
 - A voice is released once it ends, and playing it again returns an error. Voices of looping audio aren't released, so they can be played
   again. Set `ReleaseWhenEnded` to choose for yourself.
 - Creating a voice already prepares it in the engine, so a missing file is noticed right away. Call `Dispose` on a voice that you never play,

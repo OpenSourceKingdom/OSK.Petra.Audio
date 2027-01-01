@@ -11,8 +11,8 @@
 		<NoWarn>CS1591</NoWarn>
 		<Authors>BlankDev117</Authors>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Description>Provides an engine-agnostic system for playing audio in a game or application, and for tracking 3D sounds with game entities.</Description>
-		<PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Audio, Sound, Music, SFX, 3D</PackageTags>
+		<Description>Provides an engine-agnostic system for playing audio in a game or application, such as music, sound effects and dialogue, with groups, limits, priorities, pausing, and 2D and 3D sounds that follow game entities.</Description>
+		<PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Audio, Sound, Music, SFX, 2D, 3D</PackageTags>
 		<Title>OSK.Petra.Audio</Title>
 	</PropertyGroup>
 

@@ -3,8 +3,8 @@
 	<PropertyGroup>
 		<TargetFramework>net8.0</TargetFramework>
 
-		<Description>Provides the Godot integration for OSK.Petra.Audio, for playing audio and tracking 3D sounds with game entities in Godot</Description>
-		<PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Audio, Sound, Music, SFX, 3D, Godot</PackageTags>
+		<Description>Provides the Godot integration for OSK.Petra.Audio, with a node that plays the audio, resources to configure audio and groups in the inspector, and 2D and 3D sounds that follow nodes.</Description>
+		<PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Audio, Sound, Music, SFX, 2D, 3D, Godot</PackageTags>
 		<Title>OSK.Petra.Godot.Audio</Title>
 		<Authors>BlankDev117</Authors>
 		<PackageReadmeFile>README.md</PackageReadmeFile>

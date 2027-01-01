@@ -11,14 +11,13 @@ namespace OSK.Petra.Audio.Ports;
 [HexagonalIntegration(HexagonalIntegrationType.IntegrationRequired)]
 public interface IAudioEngine
 {
-
     /// <summary>
     /// The groups of the game. They're read once, when the audio system is created.
     /// </summary>
     /// <remarks>
     /// 💡Notes:
     /// <list type="bullet">
-    /// <item>Master always exists, and only has to be included to change its display name or default volume.</item>
+    /// <item>Master always exists, and only has to be included to change its display name, description or default volume.</item>
     /// </list>
     /// </remarks>
     IReadOnlyCollection<IAudioGroupDefinition> Groups { get; }

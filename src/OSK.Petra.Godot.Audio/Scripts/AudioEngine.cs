@@ -66,7 +66,6 @@ public partial class AudioEngine : Node, IAudioEngine
 
     #region IAudioEngine
 
-
     /// <inheritdoc/>
     public IReadOnlyCollection<IAudioGroupDefinition> Groups => _groups ?? [];
 
