@@ -111,6 +111,35 @@ public class AudioGroupTests
     }
 
     [Fact]
+    public void Volume_RepeatedlyAboveOne_LogsItOnce()
+    {
+        // Arrange
+
+        // Act
+        _effects.Volume = 50;
+        _effects.Volume = 60;
+
+        // Assert
+        Assert.Equal(1, _effects.Volume);
+        Assert.Single(_mockLogger.Invocations, invocation => invocation.Method.Name == nameof(ILogger.Log));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Volume_NotAboveOne_LogsNothing(float volume)
+    {
+        // Arrange
+
+        // Act
+        _effects.Volume = volume;
+
+        // Assert
+        Assert.DoesNotContain(_mockLogger.Invocations, invocation => invocation.Method.Name == nameof(ILogger.Log));
+    }
+
+    [Fact]
     public void Volume_EngineKeepsFailing_LogsItOnce()
     {
         // Arrange

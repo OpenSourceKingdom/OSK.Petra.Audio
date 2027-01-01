@@ -1,6 +1,7 @@
 using Godot;
 using OSK.Petra.Audio.Models;
 using OSK.Petra.Godot.Audio.Internal;
+using OSK.Petra.Godot.Primitives.Data;
 using OSK.Petra.Godot.Primitives.Data.Nullables;
 using System;
 
@@ -66,17 +67,17 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
     public NullableInt MaxVoices { get; set; }
 
     /// <summary>
-    /// The seconds after this audio starts before it can start again, or 0 to never hold it back. For example, picking up ten coins at
+    /// The time after this audio starts before it can start again. If it's empty, the audio is never held back. For example, picking up ten coins at
     /// once then plays one coin sound instead of ten.
     /// </summary>
     [Export]
-    public float RepeatDelaySeconds { get; set; }
+    public TimeSpanResource RepeatDelay { get; set; }
 
     /// <summary>
-    /// What happens to the audio when the node it follows is removed.
+    /// What happens to the audio when the node it follows is removed. By default, it plays to its end. Looping audio always stops.
     /// </summary>
     [Export]
-    public SpatialAudioTargetRemovalBehavior WhenTargetRemoved { get; set; }
+    public SpatialAudioTargetRemovalBehavior WhenTargetRemoved { get; set; } = SpatialAudioTargetRemovalBehavior.FinishAtLastPosition;
 
     /// <summary>
     /// How far away audio with a position can be heard, or 0 for Godot's default.
@@ -121,7 +122,7 @@ public partial class AudioDefinitionResource : Resource, IAudioDefinition
 
     int? IAudioDefinition.MaxVoices => MaxVoices;
 
-    TimeSpan IAudioDefinition.RepeatDelay => TimeSpan.FromSeconds(RepeatDelaySeconds);
+    TimeSpan IAudioDefinition.RepeatDelay => RepeatDelay?.Value ?? TimeSpan.Zero;
 
     #endregion
 

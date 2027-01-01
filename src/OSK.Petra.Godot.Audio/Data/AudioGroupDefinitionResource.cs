@@ -10,7 +10,7 @@ namespace OSK.Petra.Godot.Audio.Data;
 /// <remarks>
 /// 💡Notes:
 /// <list type="bullet">
-/// <item>Each group needs an audio bus with the same name. The volume of that bus is replaced by the group's volume.</item>
+/// <item>The group plays on the audio bus with the same name, which is created when the game runs if there isn't one. The group's volume replaces that of the bus.</item>
 /// <item>The group Master always exists. Only create one to change its display name, description or default volume.</item>
 /// </list>
 /// </remarks>
@@ -21,7 +21,7 @@ public partial class AudioGroupDefinitionResource : Resource, IAudioGroupDefinit
     #region Variables
 
     /// <summary>
-    /// The name of the group, which is also the name of its audio bus.
+    /// The name of the group.
     /// </summary>
     [Export]
     public string GroupName { get; set; } = "";

@@ -18,11 +18,10 @@
 
 ## Getting started in Godot
 
-1. In Godot's **Audio** panel, add a bus for each group, such as `Music` and `SFX`.
-2. Create an `AudioGroupDefinitionResource` for each group. Its `GroupName` must be the name of the bus.
-3. Add an `AudioEngine` node that stays for the whole game, such as in an autoload scene, and list the groups on it.
-4. Create an `AudioDefinitionResource` for each audio, and choose its group and stream.
-5. Register the node as the `IAudioEngine`, along with the audio system:
+1. Create an `AudioGroupDefinitionResource` for each group, such as `Music` and `SFX`.
+2. Add an `AudioEngine` node that stays for the whole game, such as in an autoload scene, and list the groups on it.
+3. Create an `AudioDefinitionResource` for each audio, and choose its group and stream.
+4. Register the node as the `IAudioEngine`, along with the audio system:
 
 ```csharp
 services.AddSingleton<IAudioEngine>(audioEngine);
@@ -32,7 +31,7 @@ services.AddGodotAudioSystem();
    To find the node in the scene tree instead, use `AddSingletonNode<IAudioEngine, AudioEngine>(rootNode)` from the package
    `OSK.Extensions.Petra.Godot.DependencyInjection`.
 
-6. The node updates the audio system every frame, and gets it with `[Inject]`. A `GameServiceModule` injects it into its child nodes. Without
+5. The node updates the audio system every frame, and gets it with `[Inject]`. A `GameServiceModule` injects it into its child nodes. Without
    modules, do it yourself after building the services:
 
 ```csharp
@@ -69,8 +68,12 @@ public partial class Vehicle : Node3D
 ```
 
 - `Play` is heard everywhere, `PlayAt` plays at a fixed position, and `PlayFollowing` follows a node until it leaves the scene tree.
+- When that node is removed, the audio plays to its end where the node last was. Set `WhenTargetRemoved` to `Stop` to cut it off instead. Looping
+  audio always stops.
 - These take Godot's vectors and nodes. Anywhere else, `ToSpatialPosition()` converts a `Vector2` or `Vector3`.
-- The volume of a group replaces the volume of its bus. Audio from other libraries follows a group if it plays on the group's bus.
+- Each group plays on the Godot audio bus with its name, which is created when the game runs. There's nothing to set up. To add effects such as
+  reverb to a group, add a bus with its name in Godot's **Audio** panel yourself. The volume of the group replaces that of the bus.
+- Audio from other libraries follows a group if it plays on the group's bus.
 - For several clips, or a random pitch and volume, use an `AudioStreamRandomizer` as the stream.
 
 ## Playing audio
@@ -101,7 +104,7 @@ await output.Data.WaitForEndAsync();
 To play a stream that has no resource of its own, create one with the name of its group:
 
 ```csharp
-var horn = new AudioDefinitionResource(stream, "SFX") { RepeatDelaySeconds = 0.05f };
+var horn = new AudioDefinitionResource(stream, "SFX") { RepeatDelay = new TimeSpanResource(TimeSpan.FromMilliseconds(50)) };
 audio.Play(horn);
 ```
 
@@ -111,7 +114,7 @@ audio.Play(horn);
 
 ## Repeat delay
 
-`RepeatDelay` is the time after an audio starts before it can start again. In Godot, set `RepeatDelaySeconds`. For example, with 0.05 seconds,
+`RepeatDelay` is the time after an audio starts before it can start again. In Godot, it's a `TimeSpanResource`. For example, with 50 milliseconds,
 picking up ten coins at once plays one coin sound instead of ten on top of each other. It's off by default, and voices that it holds back
 are `Skipped`.
 
@@ -192,7 +195,7 @@ audio.Groups[AudioGroupName.Master].Volume = 0.8f;
 ```
 
 - Changes apply immediately to every voice in the group. The volume of each voice itself stays the same.
-- Volumes are from 0 to 1.
+- Volumes are from 0 to 1. Divide a percentage by 100 first. Anything above 1 plays at 1 and logs a warning.
 - `Master` always exists and holds every other group. Its volume and mute apply on top of theirs, and never change them.
 - Go through `Groups` for every group, such as to show volume sliders with their `DisplayName`. `Description` can tell players what the group is for,
   and is null if there's none.

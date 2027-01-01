@@ -30,6 +30,7 @@ internal class AudioGroup(IAudioGroupDefinition definition, AudioSystem system) 
                 return;
             }
 
+            system.CheckVolume(Name, value);
             _volume = Math.Clamp(value, 0, 1);
             system.ApplyGroup(this);
         }

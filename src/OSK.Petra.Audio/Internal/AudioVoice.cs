@@ -45,6 +45,7 @@ internal class AudioVoice(IAudioDefinition audio, AudioGroup group, AudioSystem 
                 return;
             }
 
+            system.CheckVolume(Name, value);
             _volume = Math.Clamp(value, 0, 1);
             _player?.SetVolume(_volume);
         }

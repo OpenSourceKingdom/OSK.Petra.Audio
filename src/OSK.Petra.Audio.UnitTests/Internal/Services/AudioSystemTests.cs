@@ -93,6 +93,20 @@ public class AudioSystemTests
     }
 
     [Fact]
+    public void AudioSystem_DefaultVolumeAboveOne_LogsWarningAndUsesFullVolume()
+    {
+        // Arrange
+        var engine = new FakeAudioEngine { Groups = [new FakeAudioGroupDefinition("SFX") { DefaultVolume = 50 }] };
+
+        // Act
+        var system = CreateSystem(engine);
+
+        // Assert
+        Assert.Equal(1, system.Groups["SFX"].Volume);
+        Assert.Equal(1, CountLogs());
+    }
+
+    [Fact]
     public void AudioSystem_EngineDoesNotHaveGroup_LogsWarning()
     {
         // Arrange
@@ -307,6 +321,21 @@ public class AudioSystemTests
     {
         // Arrange
         var options = new AudioVoiceOptions { Volume = float.NaN };
+
+        // Act
+        var output = _system.Play(CreateAudio(), options);
+
+        // Assert
+        Assert.Equal(1, output.Data.Volume);
+        Assert.Equal(1, CountLogs());
+    }
+
+    [Fact]
+    public void Play_VolumeRepeatedlyAboveOne_LogsItOnceAndUsesFullVolume()
+    {
+        // Arrange
+        var options = new AudioVoiceOptions { Volume = 50 };
+        _system.Play(CreateAudio(), options);
 
         // Act
         var output = _system.Play(CreateAudio(), options);

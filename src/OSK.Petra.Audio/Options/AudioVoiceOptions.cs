@@ -23,7 +23,7 @@ public sealed record AudioVoiceOptions
     public bool? ReleaseWhenEnded { get; init; }
 
     /// <summary>
-    /// The volume of the voice from 0 to 1. Values outside of that are clamped.
+    /// The volume of the voice from 0 to 1. Values outside of that are clamped, and one above 1 is logged as a warning.
     /// </summary>
     public float Volume { get; init; } = 1;
 

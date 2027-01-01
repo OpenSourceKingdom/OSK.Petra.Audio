@@ -135,12 +135,8 @@ public partial class AudioEngine : Node, IAudioEngine
     /// <inheritdoc/>
     public Output ApplyGroup(IAudioGroup group)
     {
-        var busIndex = AudioServer.GetBusIndex(group.Name.Name);
-        if (busIndex < 0)
-        {
-            return MissingBus(group.Name);
-        }
-
+        // Godot always has a first bus that every other bus ends in, even if the project renamed it
+        var busIndex = group.IsMaster ? 0 : GetOrAddBus(group.Name);
         AudioServer.SetBusVolumeLinear(busIndex, group.Volume);
         AudioServer.SetBusMute(busIndex, group.IsMuted);
 
@@ -162,12 +158,6 @@ public partial class AudioEngine : Node, IAudioEngine
             return InvalidDefinition().As<AudioStream>();
         }
 
-        // Godot would play it on the Master bus instead, where the volume of the group doesn't apply
-        if (AudioServer.GetBusIndex(audio.Group.Name) < 0)
-        {
-            return MissingBus(audio.Group).As<AudioStream>();
-        }
-
         return resource.GetPlayableStream() is { } stream
             ? Out.Success(stream)
             : MissingAudio().As<AudioStream>();
@@ -177,8 +167,21 @@ public partial class AudioEngine : Node, IAudioEngine
 
     private static Output MissingAudio() => Out.DataNotFound("It has no audio.");
 
-    private static Output MissingBus(string bus)
-        => Out.DataNotFound($"There's no audio bus named \"{bus}\". Add it to the project's audio bus layout.");
+    private static int GetOrAddBus(string name)
+    {
+        var busIndex = AudioServer.GetBusIndex(name);
+        if (busIndex >= 0)
+        {
+            return busIndex;
+        }
+
+        AudioServer.AddBus();
+        busIndex = AudioServer.BusCount - 1;
+        AudioServer.SetBusName(busIndex, name);
+        AudioServer.SetBusSend(busIndex, AudioServer.GetBusName(0));
+
+        return busIndex;
+    }
 
     #endregion
 }

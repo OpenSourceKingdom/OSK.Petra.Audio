@@ -37,6 +37,10 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
     private readonly Dictionary<AudioName, string> _audioErrors = [];
     private readonly Dictionary<AudioGroupName, string> _groupErrors = [];
 
+    // Those with a volume above 1, which are only logged once because sliders and sound effects would repeat it all the time
+    private readonly HashSet<AudioName> _tooLoudAudio = [];
+    private readonly HashSet<AudioGroupName> _tooLoudGroups = [];
+
     #endregion
 
     #region Constructors
@@ -67,6 +71,7 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
 
         foreach (var group in _groups)
         {
+            CheckVolume(group.Name, group.Definition.DefaultVolume);
             ApplyGroup(group);
         }
     }
@@ -283,6 +288,28 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
         return output;
     }
 
+    /// <summary>
+    /// Logs a volume of an audio that's above 1, because it was probably meant to be a percentage.
+    /// </summary>
+    public void CheckVolume(AudioName name, float volume)
+    {
+        if (volume > 1 && _tooLoudAudio.Add(name))
+        {
+            LogAudioTooLoudWarning(_logger, name, volume);
+        }
+    }
+
+    /// <summary>
+    /// Logs a volume of a group that's above 1, because it was probably meant to be a percentage.
+    /// </summary>
+    public void CheckVolume(AudioGroupName name, float volume)
+    {
+        if (volume > 1 && _tooLoudGroups.Add(name))
+        {
+            LogGroupTooLoudWarning(_logger, name, volume);
+        }
+    }
+
     #endregion
 
     #region Helpers
@@ -465,6 +492,12 @@ internal partial class AudioSystem : IAudioSystem, IDisposable
 
     [LoggerMessage(eventId: 2, level: LogLevel.Warning, "The audio group \"{groupName}\" couldn't be used. Error: {error}")]
     private static partial void LogGroupFailedWarning(ILogger logger, AudioGroupName groupName, string error);
+
+    [LoggerMessage(eventId: 3, level: LogLevel.Warning, "The volume of the audio \"{audioName}\" was set to {volume}, but volumes are from 0 to 1. It plays at 1.")]
+    private static partial void LogAudioTooLoudWarning(ILogger logger, AudioName audioName, float volume);
+
+    [LoggerMessage(eventId: 4, level: LogLevel.Warning, "The volume of the audio group \"{groupName}\" was set to {volume}, but volumes are from 0 to 1. It plays at 1.")]
+    private static partial void LogGroupTooLoudWarning(ILogger logger, AudioGroupName groupName, float volume);
 
     #endregion
 }

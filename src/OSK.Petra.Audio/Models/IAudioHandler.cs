@@ -8,7 +8,7 @@ namespace OSK.Petra.Audio.Models;
 public interface IAudioHandler
 {
     /// <summary>
-    /// The volume from 0 to 1. Values outside of that are clamped.
+    /// The volume from 0 to 1. Values outside of that are clamped, and one above 1 is logged as a warning.
     /// </summary>
     float Volume { get; set; }
 
